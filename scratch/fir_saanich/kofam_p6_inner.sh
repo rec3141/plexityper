@@ -15,7 +15,8 @@
 #  - Scope: KOfam-stage assignments only; the eggNOG KEGG_ko fallback is not used.
 # Checks (any failure exits nonzero):
 #  C1 the universe, the copied HMMs and the subset ko_list hold exactly the same 176 IDs
-#  C2 no config file sets e_value / threshold_scale; neither -E nor -T is passed
+#  C2 every exec_annotation call gets -c <empty {} config>; neither -E nor -T is passed;
+#     default config.yml files are only logged
 #  C3 the starred (protein, P6 KO, score) set in pass 1 == the P6 subset of starred rows in pass 2
 #  C4 parsed pass-2 proteins == pass-1 hit proteins (catches a partial parse, since
 #     parse_kofamscan swallows exceptions)
@@ -31,6 +32,7 @@ U=$W/p6_ko_universe.txt
 O=$W/kofam_p6
 mkdir -p "$O"
 SUB=$(mktemp -d "$T/sub.XXXXXX"); mkdir -p "$SUB/profiles"
+CFG=$SUB/empty_config.yml; echo '{}' > "$CFG"   # C2: explicit empty config on every call (codex 254371261106798592)
 
 # ---- provenance and C2
 EXE=$(readlink -f "$(command -v exec_annotation)")
@@ -63,7 +65,7 @@ echo "[CHECK] C1 ok: 176 IDs in universe = HMMs = ko_list"
 
 # ---- pass 1: 176 P6 profiles x all proteins
 echo "[INFO] $(date -Is) pass 1 start"
-exec_annotation --cpu "$CPU" --tmp-dir "$(mktemp -d "$T/tmp1.XXXXXX")" -p "$SUB/profiles" -k "$SUB/ko_list" \
+exec_annotation -c "$CFG" --cpu "$CPU" --tmp-dir "$(mktemp -d "$T/tmp1.XXXXXX")" -p "$SUB/profiles" -k "$SUB/ko_list" \
   -f detail-tsv -o "$O/pass1_detail.tsv" "$FAA"
 awk -F'\t' '$1=="*"{print $2}' "$O/pass1_detail.tsv" | sort -u > "$O/pass1_hit_ids.txt"
 NH=$(wc -l < "$O/pass1_hit_ids.txt")
@@ -76,7 +78,7 @@ awk 'NR==FNR{s[$1]=1; next} /^>/{id=substr($1,2); keep=(id in s)} keep' \
 [ "$(grep '^>' "$SUB/hits.faa" | awk '{print $1}' | sort -u | wc -l)" -eq "$NH" ] \
   || { echo "[ERROR] hits.faa distinct records != $NH" >&2; exit 1; }
 echo "[INFO] $(date -Is) pass 2 start"
-exec_annotation --cpu "$CPU" --tmp-dir "$(mktemp -d "$T/tmp2.XXXXXX")" -p "$DB/profiles" -k "$DB/ko_list" \
+exec_annotation -c "$CFG" --cpu "$CPU" --tmp-dir "$(mktemp -d "$T/tmp2.XXXXXX")" -p "$DB/profiles" -k "$DB/ko_list" \
   -f detail-tsv -o "$O/pass2_detail.tsv" "$SUB/hits.faa"
 echo "[INFO] $(date -Is) pass 2 done"
 
@@ -94,7 +96,7 @@ awk 'NR==FNR{s[$1]=1; next} /^>/{id=substr($1,2); keep=(id in s)} keep' \
   "$O/check_nonhit_ids.txt" "$FAA" > "$SUB/check.faa"
 [ "$(grep '^>' "$SUB/check.faa" | awk '{print $1}' | sort -u | wc -l)" -eq 2000 ] \
   || { echo "[ERROR] C5: check.faa is not 2000 distinct records" >&2; exit 1; }
-exec_annotation --cpu "$CPU" --tmp-dir "$(mktemp -d "$T/tmp3.XXXXXX")" -p "$DB/profiles" -k "$DB/ko_list" \
+exec_annotation -c "$CFG" --cpu "$CPU" --tmp-dir "$(mktemp -d "$T/tmp3.XXXXXX")" -p "$DB/profiles" -k "$DB/ko_list" \
   -f detail-tsv -o "$O/check_detail.tsv" "$SUB/check.faa"
 
 # ---- assignment with the pipeline's own parser, plus C3/C4/C5 and ties
@@ -149,7 +151,7 @@ for p, ko in p2.items():   # first starred row must hold the top score
     if p in best and ko not in best[p][1]:
         fail.append(f"ordering: {p} assigned {ko}, not a top-score KO {best[p][1]}"); break
 n_in = 0
-with open(f"{O}/ko_assign.tsv", "w") as fh:
+with open(f"{O}/ko_assign.tsv.tmp", "w") as fh:
     fh.write("protein_id\tKO\tin_p6_universe\n")
     for p in sorted(p2):
         u = int(p2[p] in U); n_in += u
@@ -160,6 +162,8 @@ if fail:
         print("[ERROR]", f)
     sys.exit(1)
 print("[CHECK] C3 C4 C5 ok")
+import os
+os.replace(f"{O}/ko_assign.tsv.tmp", f"{O}/ko_assign.tsv")   # only a validated table gets the final name
 PY
 ( cd "$O" && sha256sum pass1_detail.tsv pass2_detail.tsv check_detail.tsv check_nonhit_ids.txt \
     ko_assign.tsv ties.tsv > outputs.sha256 )

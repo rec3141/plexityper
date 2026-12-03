@@ -51,7 +51,10 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     pass 1 = 176 profiles x all proteins; pass 2 = all profiles x pass-1 hits;
     parse_kofamscan; 2000-protein non-hit check.
     - Scripts: kofam_p6.sh 0cf90a36eac4, kofam_p6_inner.sh 2a3b87ec2268, universe a7e4b4a53a58.
-    - **WAITING on codex review before sbatch.**
+    - codex signed off (254371261106798592) after fixes: inner caa89c5d0128, outer 759fed4855ea.
+    - **Submitted: kofam 8387843** (48 c, 120G, 2 d; CPU). The local watcher polls every 30 min.
+    - After it finishes: check the log for "[CHECK] C1" and "C3 C4 C5 ok" and that ko_assign.tsv
+      exists (written only if validated). Then build the CDS table (needs codex review).
   - Fir ControlMaster: grid now logs in from THIS host (local `ssh -O check fir`), not from
     concentration.
 - **After mag finishes:**

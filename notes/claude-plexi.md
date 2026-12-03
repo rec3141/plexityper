@@ -54,6 +54,10 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     - codex signed off (254371261106798592) after fixes: inner caa89c5d0128, outer 759fed4855ea.
     - **kofam 8387843 COMPLETED in 13 min; C1 and C3-C5 all ok.** 30,691 proteins have a P6 KO.
       Summary: results/p6/saanich/kofam_p6_summary.md. ko_assign.tsv b569f31176a0.
+  - CDS table builder (commit feac06e): build_cds_table.py 6e398a4fe53a, build_cds_sbatch.sh
+    68457039ff50, test_build_cds_table.py 10/10, p6_markers.txt 6aa4172b4536.
+    **WAITING on codex review before sbatch.**
+    - Next step needs a check: GFF contigs must be a subset of the DNA BAM @SQ names.
     - After it finishes: check the log for "[CHECK] C1" and "C3 C4 C5 ok" and that ko_assign.tsv
       exists (written only if validated). Then build the CDS table (needs codex review).
   - Fir ControlMaster: grid now logs in from THIS host (local `ssh -O check fir`), not from

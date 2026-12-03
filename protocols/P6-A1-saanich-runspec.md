@@ -123,8 +123,9 @@ All steps use grid's danaSeq pipelines and containers. No new installs.
   including an off-universe KO that outranks the P6 one.
   - Check: 2,000 random pass-1 non-hit proteins are run against all profiles, and none may get a
     P6-universe KO. If any does, the job fails.
-- **Scripts:** `scratch/fir_saanich/kofam_p6.sh` 0cf90a36eac4 and `kofam_p6_inner.sh`
-  2a3b87ec2268. CPU only (48 c, 120 GB, 2 d). Outputs and provenance go to `$W/kofam_p6/`.
+- **Scripts:** `scratch/fir_saanich/kofam_p6.sh` 759fed4855ea and `kofam_p6_inner.sh`
+  81af9843f128 (checks C1–C5 and a ties report after codex-plexi 254370697635610624). CPU only
+  (48 c, 120 GB, 2 d). Outputs and provenance go to `$W/kofam_p6/`.
 - **eggNOG fallback.** `merge_annotations` falls back to eggNOG `KEGG_ko` when KOfam has no KO.
   That fallback is **not** used here, so KOs come from KOfam only.
 

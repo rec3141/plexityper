@@ -95,6 +95,39 @@ All steps use grid's danaSeq pipelines and containers. No new installs.
    - **Event totals.** All 54 RNA runs are summed into their 38 event totals (A/B libraries
      together); the DNA runs are summed the same way.
 
+### 2.5 Amendment A (2026-12-03): KO calls (grid's choice in chat: "KOfam, 176 P6 KOs")
+- **What happened.** The first `mag_analysis` job (6033747) ran without `--run_metabolism true`
+  (default false), so KOfamScan never ran. Binning, CheckM2, GTDB-Tk, Bakta and Tiara finished
+  and are kept in store mode (`$W/mag`).
+  - GPU training was confirmed in each binner's own task log, not by the guard alone: SemiBin2
+    "Running with GPU"; COMEBin 200 epochs with H100 memory allocated; VAMB "CUDA: True".
+  - The job was cancelled while stuck in `CALCULATE_GENE_DEPTHS`. That step ran 8 parallel
+    `samtools bedcov` over 39 BAMs and 5.3 M contigs, was OOM-killed twice (peak 629 GB of 600),
+    and P6 does not use it.
+- **Why not a full KOfam run.** Bakta called 6,605,823 CDS. In the pipeline, KOfamScan is one
+  process against 27,507 profiles, which likely does not fit one 3-day job, and a timeout restarts
+  it from zero.
+- **Method.** KOfamScan 1.3.0 from the danaSeq container (`dana-mag-classify`), on the same KOfam
+  image the pipeline mounts (`kofam-db.sqsh`; `ko_list` sha256 08883608a1b3).
+  - **P6 KO universe:** 176 KOs (`p6_ko_universe.txt` a7e4b4a53a58). These are all K numbers in
+    `build_and_verify_p6_table.py` and `p6_field_extract.py`: every pathway-table KO, the 14
+    single-copy markers, the organic-C markers and the classifier's exclusion KOs.
+  - **Pass 1:** the 176 profiles (with their `ko_list` rows) against all proteins.
+  - **Pass 2:** all 27,507 profiles against the proteins that are `*` (at or above threshold)
+    for at least one P6 KO in pass 1.
+  - **KO per CDS:** the pipeline's own `merge_annotations.parse_kofamscan` (e6b0a4845c88) on the
+    pass 2 output, i.e. the first `*` row per protein.
+- **Why this equals a full run for P6.** `*` for a (protein, KO) pair depends only on that
+  protein's bit score against that one profile. So a protein can get a P6 KO in a full run only if
+  it is `*` for that KO in pass 1, and pass 2 gives those proteins exactly the full-run assignment,
+  including an off-universe KO that outranks the P6 one.
+  - Check: 2,000 random pass-1 non-hit proteins are run against all profiles, and none may get a
+    P6-universe KO. If any does, the job fails.
+- **Scripts:** `scratch/fir_saanich/kofam_p6.sh` 0cf90a36eac4 and `kofam_p6_inner.sh`
+  2a3b87ec2268. CPU only (48 c, 120 GB, 2 d). Outputs and provenance go to `$W/kofam_p6/`.
+- **eggNOG fallback.** `merge_annotations` falls back to eggNOG `KEGG_ko` when KOfam has no KO.
+  That fallback is **not** used here, so KOs come from KOfam only.
+
 ## 3. P6 inputs derived from these outputs (rules frozen in P6 / table notes)
 - **Field extractor.** `scratch/p6_field_extract.py`, with fixtures
   `scratch/test_p6_field_extract.py` (6/6 OK). There is also an end-to-end synthetic test, `scratch/test_p6_field_pipeline.py`. It covers SE+PE SAM → counter → extractor over all 36 scenarios, with zero/nondetect chemistry, nonuniform marker depths, eukaryotic and ambiguous-unbinned exclusions, the anammox exclusions, exact A+B summation, and Cohort/analyse. It replaces the synthetic `extract_run`, which

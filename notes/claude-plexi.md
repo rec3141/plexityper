@@ -40,8 +40,20 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
   - mapdna 6033745: COMPLETED 38/38. All 39 BAMs + .bai present.
     - flagstat primary = 2 x SRA spots for all 39 runs.
     - Mapped: min 87.69%, median 96.69%, max 99.10%.
-  - **Current:** depths 6033746 RUNNING (started 2026-11-25T02:00), then mag 6033747 (pending).
-  - Watcher (local, 30-min polls) watches 6033746/47 and exits on any failure.
+  - depths 6033746 COMPLETED.
+  - mag 6033747 CANCELLED by me 2026-11-27 after 1d20h. Stored in $W/mag: binning
+    (semibin/comebin/vamb/metabat/dastool/checkm2), Bakta basic (6,605,823 CDS), GTDB-Tk, Tiara.
+    - GPU training confirmed in each binner's own task log.
+    - It was stuck in CALCULATE_GENE_DEPTHS: bedcov OOM x2, peak 629G/600G. P6 doesn't need it.
+      **danaSeq issue candidate:** gene_depths with many contigs x BAMs.
+    - **mag.sh omitted --run_metabolism, so there are no KOs.**
+  - grid (chat, 2026-12-03) chose KOfam restricted to the 176 P6 KOs. Runspec §2.5 Amendment A:
+    pass 1 = 176 profiles x all proteins; pass 2 = all profiles x pass-1 hits;
+    parse_kofamscan; 2000-protein non-hit check.
+    - Scripts: kofam_p6.sh 0cf90a36eac4, kofam_p6_inner.sh 2a3b87ec2268, universe a7e4b4a53a58.
+    - **WAITING on codex review before sbatch.**
+  - Fir ControlMaster: grid now logs in from THIS host (local `ssh -O check fir`), not from
+    concentration.
 - **After mag finishes:**
   1. Confirm SemiBin2/COMEBin/VAMB task logs exist in mag_work and show actual cuda training.
      Do NOT rely on GPU_GUARD_PASS alone (codex 251108400360243200).

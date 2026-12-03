@@ -105,15 +105,16 @@ All steps use grid's danaSeq pipelines and containers. No new installs.
     `samtools bedcov` over 39 BAMs and 5.3 M contigs, was OOM-killed twice (peak 629 GB of 600),
     and P6 does not use it.
 - **Why not a full KOfam run.** Bakta called 6,605,823 CDS. In the pipeline, KOfamScan is one
-  process against 27,507 profiles, which likely does not fit one 3-day job, and a timeout restarts
+  process against 27,505 profiles, which likely does not fit one 3-day job, and a timeout restarts
   it from zero.
 - **Method.** KOfamScan 1.3.0 from the danaSeq container (`dana-mag-classify`), on the same KOfam
-  image the pipeline mounts (`kofam-db.sqsh`; `ko_list` sha256 08883608a1b3).
+  image the pipeline mounts (`kofam-db.sqsh` sha256 f890d085e6d4; `ko_list` sha256 08883608a1b3; 27,505 `.hmm` profiles.
+  An earlier draft said 27,507, which counted `prokaryote.hal` and `eukaryote.hal`; codex 254394494203904000).
   - **P6 KO universe:** 176 KOs (`p6_ko_universe.txt` a7e4b4a53a58). These are all K numbers in
     `build_and_verify_p6_table.py` and `p6_field_extract.py`: every pathway-table KO, the 14
     single-copy markers, the organic-C markers and the classifier's exclusion KOs.
   - **Pass 1:** the 176 profiles (with their `ko_list` rows) against all proteins.
-  - **Pass 2:** all 27,507 profiles against the proteins that are `*` (at or above threshold)
+  - **Pass 2:** all 27,505 profiles against the proteins that are `*` (at or above threshold)
     for at least one P6 KO in pass 1.
   - **KO per CDS:** the pipeline's own `merge_annotations.parse_kofamscan` (e6b0a4845c88) on the
     pass 2 output, i.e. the first `*` row per protein.

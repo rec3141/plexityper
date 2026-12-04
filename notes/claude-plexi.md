@@ -60,9 +60,11 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
   - grid (chat, 2026-12-04): unresolved contigs are INCLUDED in the primary, with a
     positive-evidence-only sensitivity (S-domain); and run geNomad. Runspec §2.6 Amendment B
     2e1e8de70426.
-  - genomad.sh abcf49b2d3c6; build_cds_table.py 12ed1b1197f6 (domain column); sbatch
-    9f3b34b38b6f; tests 18/18. Commit 239d6de. **WAITING on codex review**, then: sbatch genomad,
-    then cds (afterok).
+  - Signed off by codex: CDS builder 691c357ab1c2 (31d7199; 254505566470586368) and genomad.sh
+    4a3d97839247 (254506318882586624).
+  - **Submitted 2026-12-04: genomad 8471248 (48 c, 180G, 2 d), then cds 8471249 (afterok).**
+    A local watcher polls every 30 min.
+  - After cds: read cds_table.tsv.summary.json and check that problems is empty.
   - The loader must set the exclusion flag from domain: primary {euk, viral}; S-domain not in
     {prok_bin, prok_tiara}.
   - Before counting: check the .fai names == BAM @SQ names.

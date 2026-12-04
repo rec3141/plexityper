@@ -56,8 +56,16 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
       Summary: results/p6/saanich/kofam_p6_summary.md. ko_assign.tsv b569f31176a0.
   - CDS table builder (commit feac06e): build_cds_table.py 6e398a4fe53a, build_cds_sbatch.sh
     68457039ff50, test_build_cds_table.py 10/10, p6_markers.txt 6aa4172b4536.
-    **WAITING on codex review before sbatch.**
-    - Next step needs a check: GFF contigs must be a subset of the DNA BAM @SQ names.
+    - Revised after codex 254395363775397888 (silent foreign-ID join; prokaryote eligibility).
+  - grid (chat, 2026-12-04): unresolved contigs are INCLUDED in the primary, with a
+    positive-evidence-only sensitivity (S-domain); and run geNomad. Runspec §2.6 Amendment B
+    2e1e8de70426.
+  - genomad.sh abcf49b2d3c6; build_cds_table.py 12ed1b1197f6 (domain column); sbatch
+    9f3b34b38b6f; tests 18/18. Commit 239d6de. **WAITING on codex review**, then: sbatch genomad,
+    then cds (afterok).
+  - The loader must set the exclusion flag from domain: primary {euk, viral}; S-domain not in
+    {prok_bin, prok_tiara}.
+  - Before counting: check the .fai names == BAM @SQ names.
     - After it finishes: check the log for "[CHECK] C1" and "C3 C4 C5 ok" and that ko_assign.tsv
       exists (written only if validated). Then build the CDS table (needs codex review).
   - Fir ControlMaster: grid now logs in from THIS host (local `ssh -O check fir`), not from

@@ -65,6 +65,10 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
   - **Submitted 2026-12-04: genomad 8471248 (48 c, 180G, 2 d), then cds 8471249 (afterok).**
     A local watcher polls every 30 min.
   - After cds: read cds_table.tsv.summary.json and check that problems is empty.
+  - Required fixtures (codex 254506464747896832):
+    - loader: one fragment overlapping an excluded CDS by 60 bp and an eligible CDS by 30 bp. The
+      excluded CDS wins in both modes, and the eligible CDS gets 0 in both.
+    - BAM dictionary check: equal-sized dictionaries with one altered length must fail.
   - The loader must set the exclusion flag from domain: primary {euk, viral}; S-domain not in
     {prok_bin, prok_tiara}.
   - Before counting: check the .fai names == BAM @SQ names.

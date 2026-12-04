@@ -27,6 +27,9 @@ or end < start; a provirus region outside its contig; a contig in two bins; a bi
 with a non-prokaryotic GTDB domain; a duplicate Tiara ID; Tiara/geNomad/GTDB header columns missing
 by name; a Tiara class outside the known vocabulary; markers not 14 unique KOs; any marker family with
 no eligible CDS in either mode; or any input that joins to zero CDSs.
+Also fails if the Tiara, bin-contig or bin counts differ from --expect_* (the stored snapshot),
+or on a duplicate GTDB bin. by_domain_binned *_nonmarker_ko_cds counts any non-marker KO
+(including off-universe winners), not panel counts; panel counts come after classification.
 Writes <out>.tmp and renames it only after every check passes; writes <out>.summary.json.
 """
 import argparse
@@ -123,6 +126,9 @@ def main():
     ap = argparse.ArgumentParser()
     for a in ('gff', 'faa', 'fai', 'ko', 'ko_sha256', 'bins', 'gtdb', 'tiara', 'virus', 'markers', 'out'):
         ap.add_argument('--' + a, required=True)
+    # known snapshot of the stored mag_analysis outputs (codex-plexi 254505258449289216)
+    for a in ('expect_tiara', 'expect_bin_contigs', 'expect_bins'):
+        ap.add_argument('--' + a, type=int, required=True)
     a = ap.parse_args()
 
     ko_hash = sha256(a.ko)
@@ -161,8 +167,11 @@ def main():
             if f[0] in c2b and c2b[f[0]] != f[1]:
                 die(f'contig {f[0]} in two bins')
             c2b[f[0]] = f[1]
-    gtdb = {r['user_genome']: r['classification'].split(';')[0]
-            for r in read_tsv(a.gtdb, ['user_genome', 'classification'])}
+    gtdb = {}
+    for r in read_tsv(a.gtdb, ['user_genome', 'classification']):
+        if r['user_genome'] in gtdb:
+            die(f'duplicate GTDB bin {r["user_genome"]}')
+        gtdb[r['user_genome']] = r['classification'].split(';')[0]
     for b in set(c2b.values()):
         if b not in gtdb:
             die(f'bin {b} missing from GTDB-Tk taxonomy')
@@ -179,6 +188,12 @@ def main():
         if cls not in TIARA_VOCAB:
             die(f'unknown Tiara class {cls!r} for {sid}')
         tiara[sid] = cls
+
+    snap = dict(tiara=(len(tiara), a.expect_tiara), bin_contigs=(len(c2b), a.expect_bin_contigs),
+                bins=(len(set(c2b.values())), a.expect_bins))
+    bad = {k: v for k, v in snap.items() if v[0] != v[1]}
+    if bad:
+        die(f'input snapshot mismatch (got, expected): {bad}')
 
     vir_whole, vir_regions = set(), collections.defaultdict(list)
     n_vir_rows = 0
@@ -243,8 +258,8 @@ def main():
                     fam_ok['primary'][fam] += 1
                 if dom in SDOMAIN_OK:
                     fam_ok['S-domain'][fam] += 1
-            elif k:
-                by[key + '|ko_cds'] += 1
+            elif k:   # any non-marker KO, incl. off-universe winners: NOT a panel count
+                by[key + '|nonmarker_ko_cds'] += 1
             fh.write(f'{cid}\t{contig}\t{s}\t{e}\t{e - s + 1}\t{mag}\t{k}\t{dom}\t{fam}\n')
 
     problems = []

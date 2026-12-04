@@ -70,7 +70,9 @@ def run(d, tmp):
     r = subprocess.run([sys.executable, '-I', SCRIPT, '--gff', j('a.gff3'), '--faa', j('a.faa'),
                         '--fai', j('a.fai'), '--ko', j('ko.tsv'), '--ko_sha256', ko_sha,
                         '--bins', j('c2b.tsv'), '--gtdb', j('gtdb.tsv'), '--tiara', j('tiara.tsv'),
-                        '--virus', j('virus.tsv'), '--markers', j('m.txt'), '--out', out],
+                        '--virus', j('virus.tsv'), '--markers', j('m.txt'), '--out', out,
+                        '--expect_tiara', str(d.get('et', 6)), '--expect_bin_contigs', str(d.get('ebc', 5)),
+                        '--expect_bins', str(d.get('eb', 1))],
                        capture_output=True, text=True)
     return r, out
 
@@ -136,7 +138,10 @@ def main():
         fails(lambda d: d.__setitem__('markers', MARKERS[:13]), '14 unique KOs')
         fails(lambda d: d.__setitem__('ko', [x for x in d['ko'] if x[1] != MARKERS[5]]), 'no eligible CDS')
         fails(lambda d: d['ko'].append(('p_nap', 'K02568')), 'duplicate protein in ko_assign')
-    print(f'OK {ok}/18')
+        fails(lambda d: d.__setitem__('tiara', []), 'snapshot mismatch')             # header-only Tiara
+        fails(lambda d: d['bins'].pop(), 'snapshot mismatch')                       # a bin contig lost
+        fails(lambda d: d['gtdb'].append(('binA', 'd__Archaea;p__Z')), 'duplicate GTDB bin')
+    print(f'OK {ok}/21')
 
 
 if __name__ == '__main__':

@@ -174,6 +174,14 @@ All steps use grid's danaSeq pipelines and containers. No new installs.
       vocabulary;
     - join counts are reported;
     - output is written as `.tmp` and renamed only after every check passes.
+    - after codex-plexi 254505258449289216, the snapshot counts are pinned (262,573 Tiara IDs,
+      141,507 bin contigs, 322 bins), and a duplicate GTDB bin fails;
+    - the per-domain `nonmarker_ko_cds` counts include off-universe KOs, so they are not panel
+      counts. Panel counts are computed after classification, in the loader.
+  - **Before scoring:**
+    - the TSV→extractor loader is tested under both exclusion masks (RNA counts, DNA capacity,
+      marker depth, MAG KO sets);
+    - the BAM @SQ (name, length) dictionary must equal the `.fai` exactly before counting.
 
 ## 3. P6 inputs derived from these outputs (rules frozen in P6 / table notes)
 - **Field extractor.** `scratch/p6_field_extract.py`, with fixtures

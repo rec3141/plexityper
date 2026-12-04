@@ -131,6 +131,50 @@ All steps use grid's danaSeq pipelines and containers. No new installs.
 - **eggNOG fallback.** `merge_annotations` falls back to eggNOG `KEGG_ko` when KOfam has no KO.
   That fallback is **not** used here, so KOs come from KOfam only.
 
+### 2.6 Amendment B (2026-12-04): domain eligibility of CDSs (grid's choices in chat)
+- **Why.** Table notes §2 count only prokaryotic CDSs (Bacteria or Archaea) and exclude
+  eukaryotic, viral, plastid and mitochondrial contigs. The text does not say how to treat contigs
+  with no domain call. In this run (counts from a read-only tally of the stored outputs, before the
+  table was built):
+  - Tiara classified 262,573 of 5,304,344 contigs (`tiara_min_len` 3000).
+  - 4,149,438 of 6,605,823 CDSs are on unbinned contigs Tiara did not classify. These carry
+    4,835 marker CDSs (about a third) and 4,189 other P6-KO CDSs (about a quarter).
+  - All 322 DAS Tool bins are GTDB d__Bacteria (297) or d__Archaea (25).
+  - No viral classifier ran (`run_genomad` false; Tiara has no virus class).
+- **grid's choices** (AskUserQuestion, 2026-12-04):
+  - "Include; positive-only as sensitivity": the primary includes unresolved contigs.
+  - "Run geNomad": viral contigs are flagged and excluded.
+- **Per-CDS `domain`, by precedence:**
+  1. `euk`: Tiara eukarya or organelle, also on a binned contig.
+  2. `viral`: geNomad 1.13.0 (db 1.9) calls the whole contig a virus, or the CDS overlaps a
+     provirus region.
+  3. `prok_bin`: the contig is in a DAS Tool bin whose GTDB domain is Bacteria/Archaea, checked
+     per bin.
+  4. `prok_tiara`: Tiara bacteria, archaea or prokarya.
+  5. `unresolved`: everything else.
+  - geNomad plasmid calls are not used, because plasmids are prokaryotic.
+- **Analysis modes.**
+  - **Primary:** a CDS is excluded from the panel, the marker depth and MAG KO sets if its
+    domain is `euk` or `viral`.
+  - **Pre-registered sensitivity S-domain:** only `prok_bin` and `prok_tiara` are eligible.
+  - In both modes, every CDS stays in the read-assignment competition (`p6_field_count.py`).
+    Exclusion happens only at aggregation, by setting the extractor's exclusion flag from
+    `domain`, so `p6_field_extract.py` is unchanged.
+  - Marker and panel counts are reported per domain × binned. All 14 marker families must have
+    eligible CDSs under both modes.
+- **Jobs.**
+  - `scratch/fir_saanich/genomad.sh` runs the danaSeq `GENOMAD_CLASSIFY` command (env
+    `dana-mag-quality`, default preset, no `--cleanup`) on `saanich_pooled.fasta`. Its headers are
+    identical to the `mag_analysis` staged assembly and its sha256 is verified first.
+  - `build_cds_table.py` builds the table, and `build_cds_sbatch.sh` runs it after geNomad.
+  - Builder validation (after codex-plexi 254395363775397888):
+    - every contig ID is checked against the pooled `.fai`, and CDS ends against contig length;
+    - the KO table's sha256 is checked before the join;
+    - Tiara, GTDB and geNomad headers are matched by name, and Tiara classes against a fixed
+      vocabulary;
+    - join counts are reported;
+    - output is written as `.tmp` and renamed only after every check passes.
+
 ## 3. P6 inputs derived from these outputs (rules frozen in P6 / table notes)
 - **Field extractor.** `scratch/p6_field_extract.py`, with fixtures
   `scratch/test_p6_field_extract.py` (6/6 OK). There is also an end-to-end synthetic test, `scratch/test_p6_field_pipeline.py`. It covers SE+PE SAM → counter → extractor over all 36 scenarios, with zero/nondetect chemistry, nonuniform marker depths, eukaryotic and ambiguous-unbinned exclusions, the anammox exclusions, exact A+B summation, and Cohort/analyse. It replaces the synthetic `extract_run`, which

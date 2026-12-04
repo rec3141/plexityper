@@ -26,4 +26,8 @@ done
   || echo "[WARNING] no provirus.tsv (no proviruses, or a layout change)"
 echo "virus_rows $(($(wc -l < $S/saanich_pooled_virus_summary.tsv) - 1))" | tee -a provenance.txt
 echo "plasmid_rows $(($(wc -l < $S/saanich_pooled_plasmid_summary.tsv) - 1))" | tee -a provenance.txt
-sha256sum $S/*.tsv genomad_out/saanich_pooled_find_proviruses/*.tsv 2>/dev/null > outputs.sha256
+# required: the two summary TSVs (checked above); optional: provirus.tsv (absent if none found)
+HASH=($S/saanich_pooled_virus_summary.tsv $S/saanich_pooled_plasmid_summary.tsv)
+P=genomad_out/saanich_pooled_find_proviruses/saanich_pooled_provirus.tsv
+if [ -s "$P" ]; then HASH+=("$P"); else echo "provirus_tsv absent" >> provenance.txt; fi
+sha256sum "${HASH[@]}" > outputs.sha256; cat outputs.sha256

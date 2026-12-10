@@ -85,7 +85,13 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     The local watcher polls 9780723 and 9774151.
   - **COUNTING DONE (2026-12-10):** DNA 39/39 and RNA 54/54; every per-run check passed. Summary in
     results/p6/saanich/counting_summary.md. MAPQ>=20 keeps only 16% (DNA) and 18% (RNA) assigned.
-  - **NEXT:** the aggregation and scoring script (codex review before it reads counts).
+  - Reduction: p6_saanich_reduce.py 3f25df13ed05 + loader 25f8aea65baa (domain_of totals; .fate and
+    manifest integrity; fate_total). codex signed off. **Fir job 9792353** writes reduced/{primary,mq20}/.
+    The local watcher polls every 10 min. Then copy reduced/ to data/external/saanich/derived/reduced/
+    (local; never committed).
+  - Scorer: scratch/p6_saanich_score.py + test (8/8). **WAITING on codex + agy review.** Run locally
+    (B=9999): --reduced, --reduced-mq20, --runinfo roster_runinfo.tsv, --chem derived/chem_events.tsv.
+    - Open questions put to the reviewers: S-K Ki reading; S-SUP05 KO set; S-O2sulf; gate order.
     - danaSeq #146 (illumina_rna drops SE) cited Saanich SE libraries; that premise is wrong for
       Saanich. Ask grid whether to comment on the issue.
     (Test dir ~/scratch/plexityper_saanich/rnatest on Fir is throwaway.)

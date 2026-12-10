@@ -89,7 +89,9 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     manifest integrity; fate_total). codex signed off. **Fir job 9792353** writes reduced/{primary,mq20}/.
     The local watcher polls every 10 min. Then copy reduced/ to data/external/saanich/derived/reduced/
     (local; never committed).
-  - Scorer: scratch/p6_saanich_score.py + test (8/8). **WAITING on codex + agy review.** Run locally
+  - Scorer cd5276380bc7 + tests cee5171153aa (8/8), revised after codex + agy (gate first;
+    descriptive LOYO and euk strata; SUP05 frozen targets + guild; S-sharedKO; totals integrity).
+    **WAITING on re-review.** Run locally
     (B=9999): --reduced, --reduced-mq20, --runinfo roster_runinfo.tsv, --chem derived/chem_events.tsv.
     - Open questions put to the reviewers: S-K Ki reading; S-SUP05 KO set; S-O2sulf; gate order.
     - danaSeq #146 (illumina_rna drops SE) cited Saanich SE libraries; that premise is wrong for

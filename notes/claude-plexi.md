@@ -67,8 +67,14 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     mis-summed it as 262,573. Fixed (sbatch 9769dcfc7c66; runspec corrected and the error noted).
     - **cds 9770092 COMPLETED with problems: [].** cds_table.tsv 1bbd0a4a6369. Summary in
       results/p6/saanich/cds_table_summary.md.
-  - **NEXT:** write the loader (TSV to extractor, both masks) and the BAM @SQ == .fai (name, length)
-    check, with codex's fixtures. Then codex review, then DNA counting.
+  - Loader p6_saanich_loader.py (load_counts keeps only KO-bearing ids, 0760fd42e536) and
+    check_bam_dict.py 633161f4b7b2: codex signed off (256869566768398336) on 68d2 and 6331; the
+    load_counts refinement was sent back. Tests 7/7.
+  - DNA counting job: count_dna.sh 4850859d9ebf (commit 268a4f7). Local end-to-end test OK.
+    **WAITING on codex review**, then `sbatch --array=1-39%10 count_dna.sh`. Copy
+    p6_field_count.py, check_bam_dict.py and count_dna.sh to $W first.
+  - Then: the RNA job (bbduk SILVA, strobealign SE/PE, counter with the same tee, spots check),
+    then aggregation and scoring.
   - After cds: read cds_table.tsv.summary.json and check that problems is empty.
   - Required fixtures (codex 254506464747896832):
     - loader: one fragment overlapping an excluded CDS by 60 bp and an eligible CDS by 30 bp. The

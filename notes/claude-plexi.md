@@ -83,6 +83,9 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     9780134 OK. Runspec correction in fcaadba. codex signed off (256880114054643712).
     **Resubmitted as 9780723 (tasks 10-54 %10).** Tasks 1-9 keep their original manifests (no .layout).
     The local watcher polls 9780723 and 9774151.
+  - **COUNTING DONE (2026-12-10):** DNA 39/39 and RNA 54/54; every per-run check passed. Summary in
+    results/p6/saanich/counting_summary.md. MAPQ>=20 keeps only 16% (DNA) and 18% (RNA) assigned.
+  - **NEXT:** the aggregation and scoring script (codex review before it reads counts).
     - danaSeq #146 (illumina_rna drops SE) cited Saanich SE libraries; that premise is wrong for
       Saanich. Ask grid whether to comment on the issue.
     (Test dir ~/scratch/plexityper_saanich/rnatest on Fir is throwaway.)

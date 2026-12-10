@@ -129,6 +129,9 @@ interval and no verdict.
 - **Euk-share strata co-vary with depth and redox.** S-euk-low holds 0 of 5 10-m events and
   3/19 oxic events; S-euk-high holds 5 of 5 10-m events and 12/19 oxic events. The two strata are
   therefore not separable from the oxic/anoxic split.
+- **Caveat (codex-plexi f8c8e0dc4707; strata confound independently confirmed).** The pathway
+  percentages above are event averages. The primary score weights cruises equally, so these
+  percentages alone cannot attribute the score penalty to a specific pathway.
 
 ## Provenance
 - Runs: 39 DNA and 54 RNA. See `counting_summary.md`, `cds_table_summary.md` and

@@ -30,9 +30,11 @@ panel counts come after classification, in the loader.
 - All 14 families are supported in both modes.
 
 ## Notes
-- **Viral share.** geNomad flags 4.4% of CDSs viral (default preset), including 115 marker CDSs.
-  Ribosomal-protein markers on viral-called contigs are more likely misclassified prokaryotic
-  fragments (or phage-encoded homologues) than true viral genes. Per the amendment they are
-  excluded anyway. Their share of marker CDSs is 0.8%.
+- **Viral share.** geNomad flags 4.4% of CDSs viral (default preset), including 115 marker CDSs
+  (0.8% of marker CDSs). This table gives no independent evidence for why markers sit on
+  viral-called regions. They are excluded per the amendment.
+- **Mask reconciliation (codex-plexi 256869037220741120).** The primary keeps 6,219,704 CDSs and
+  14,791 marker CDSs; S-domain keeps 2,150,291 and 9,918. The differences are exactly the unresolved
+  rows (4,069,413 and 4,873). Markers plus non-marker KO CDSs = 30,844, the KOfam candidate count.
 - **Unresolved share.** Unresolved contigs hold 32% of marker CDSs (4,873 / 15,093). That is why the
   S-domain sensitivity matters.

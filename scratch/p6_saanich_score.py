@@ -13,8 +13,12 @@ Order (P6 frozen gate rule):
     P6-A1 §3 aggregation rule (aggregate_bands).
  3. Sensitivities (no verdict; band counts over the 36 scenarios plus the central-scenario
     estimates): S-domain, S-mq20, S-SO4 (0.5), S-SO4-diag (1.0), S-O2sulf, S-TSmeas, S-K x2,
-    S-K x0.5, S-eps 1e-5, S-eps 1e-3, S-SUP05, and secondary leave-one-year-out (blocks = calendar
-    year). S-prov and S-strict: not estimable (strict roster 0; all events provenance-flagged).
+    S-K x0.5 (every Monod K AND Ki_O2 scaled: 'all K values', frozen threat 4), S-eps 1e-5,
+    S-eps 1e-3, S-SUP05 (frozen SOX_NO3 markers only; complete napAB or narGHI on the MAG),
+    S-sharedKO (frozen threat 3), and the descriptive analyses: secondary leave-one-year-out and the
+    euk-share strata (frozen threat 5; median split). Also reported: the share of events with O2 at
+    nondetect (threat 1) and per-event domain shares. S-prov and S-strict: not estimable (strict
+    roster 0; all events provenance-flagged).
 """
 import argparse
 import contextlib
@@ -33,7 +37,8 @@ import p6_scorer as ps
 
 SEED = 20261120
 B_FROZEN = 9999
-NAP_NAR = {'K02567', 'K02568', 'K00370', 'K00371', 'K00374'}   # napAB, narGHI (SNR guild, table notes)
+NAPAB = {'K02567', 'K02568'}                 # napA, napB
+NARGHI = {'K00370', 'K00371', 'K00374'}      # narG, narH, narI
 
 
 # ----------------------------------------------------------------------------- inputs
@@ -49,9 +54,19 @@ def load_reduced(d, mode):
             if e['kind'] != r['kind']:
                 raise ValueError(f'run {r["run"]} has two kinds')
             e['counts'][r['cds_id']] = (int(r['fragments']), int(r['overlap_bp']))
-    tot = {r['run']: r for r in csv.DictReader(open(os.path.join(d, 'totals.tsv')), delimiter='\t')}
-    for run, r in tot.items():              # runs with zero KO-bearing winners still exist
-        rc.setdefault(run, {'kind': r['kind'], 'counts': {}})
+    tot = {}
+    for r in csv.DictReader(open(os.path.join(d, 'totals.tsv')), delimiter='\t'):
+        if r['run'] in tot:
+            raise ValueError(f'duplicate run in totals.tsv: {r["run"]}')
+        tot[r['run']] = r
+    # totals.tsv is the authoritative run list: every counted run needs its denominator row
+    # (codex-plexi), and runs with zero KO-bearing winners still exist
+    if set(rc) - set(tot):
+        raise ValueError(f'runs in counts.tsv without a totals.tsv row: {sorted(set(rc) - set(tot))[:5]}')
+    for run, r in tot.items():
+        e = rc.setdefault(run, {'kind': r['kind'], 'counts': {}})
+        if e['kind'] != r['kind']:
+            raise ValueError(f'run {run}: kind differs between counts and totals')
     return cds, rc, tot
 
 
@@ -147,17 +162,54 @@ def sup05(all_rows):
     def panel(rows):
         return orig_panel(rows) + sox
 
+    # Targets: only the 13 KOs of the frozen SOX_NO3 row (sqr/fccAB/sox/sHdr). Oxidative dsrAB/aprAB
+    # stay SOX_AER: they are not in that row (codex-plexi; agy-plexi proposed moving them).
+    targets = set(sox[0]['clade_or_synteny_kos'].split(','))
+
     def make_cls(rows, prows):
         base = orig_cls(rows, [p for p in prows if p['pathway_id'] != 'SOX_NO3'])
 
         def classify(ko, kset):
             pid = base(ko, kset)
-            if pid == 'SOX_AER' and kset is not None and (kset & NAP_NAR):
+            if pid == 'SOX_AER' and ko in targets and kset is not None and snr_guild(kset, base):
                 return 'SOX_NO3'
             return pid
         return classify
     with override(fx, 'panel_rows', panel), override(fx, 'make_classifier', make_cls):
         yield
+
+
+def snr_guild(kset, classify):
+    """Frozen SOX_NO3 rule: the MAG 'also encodes napAB or narGHI'. Two checks (reviews of
+    fb392626711c): the set is complete (a lone shared narG/nxrA KO is not evidence; codex-plexi),
+    and its members are classified DEN_NAR on that MAG by the frozen classifier, so narGH on an
+    anammox (hzs+) or nitrite-oxidiser MAG does not count (agy-plexi)."""
+    for need in (NAPAB, NARGHI):
+        if need <= kset and all(classify(k, kset) == 'DEN_NAR' for k in need):
+            return True
+    return False
+
+
+@contextlib.contextmanager
+def drop_shared_kos(all_rows):
+    """Frozen threat 3: drop KOs listed in two or more active panel rows (unambiguous_kos or
+    clade_or_synteny_kos). Those KOs are classified as None in every context."""
+    orig_cls = fx.make_classifier
+    holder = {}
+
+    def make_cls(rows, prows):
+        seen = {}
+        for r in prows:
+            for col in ('unambiguous_kos', 'clade_or_synteny_kos'):
+                if r[col] != 'NONE':
+                    for k in r[col].split(','):
+                        seen.setdefault(k, set()).add(r['pathway_id'])
+        shared = {k for k, p in seen.items() if len(p) > 1}
+        holder['shared'] = sorted(shared)
+        base = orig_cls(rows, prows)
+        return lambda ko, kset: None if ko in shared else base(ko, kset)
+    with override(fx, 'make_classifier', make_cls):
+        yield holder
 
 
 # ----------------------------------------------------------------------------- scoring
@@ -179,28 +231,41 @@ def aggregate_bands(verdicts):
     return 'Inconclusive (assumption-sensitive)'
 
 
-def run_variant(name, cds, rc, run_event, chem, rows, sp, blocks_of, B, sulfide_so4=0.0, drop_events=()):
-    """Score all 36 scenarios for one variant. blocks_of(event) -> block label."""
+def build_all(cds, rc, run_event, chem, rows, sp, blocks_of, sulfide_so4=0.0, drop_events=()):
+    """Events and Cohort for all 36 scenarios; the gate must be identical across them."""
     keep_ev = {e: v for e, v in chem.items() if e not in drop_events}
     re_ = {r: e for r, e in run_event.items() if e in keep_ev}
     rc_ = {r: v for r, v in rc.items() if r in re_}
-    out = {'name': name, 'scenarios': [], 'gate': None}
-    gates = set()
+    built, gates = [], set()
     for scen in fx.scenario_grid():
         evs = fx.build_events(cds, rc_, re_, keep_ev, scen, rows, sp, sulfide_so4=sulfide_so4,
                               expected_runs=set(re_))
         co = ps.Cohort(evs, [blocks_of(e['sample_id']) for e in evs])
         g = co.gate(); gates.add(json.dumps(g, sort_keys=True))
-        res = ps.analyse(co.n, co.P, co.block, co.C, B, np.random.default_rng(SEED)) if g['gate_met'] else None
+        built.append((scen, evs, co, g))
+    if len(gates) != 1:
+        raise RuntimeError('gate differs across scenarios')
+    return built, json.loads(gates.pop())
+
+
+def run_variant(name, cds, rc, run_event, chem, rows, sp, blocks_of, B, sulfide_so4=0.0, drop_events=(),
+                descriptive=False):
+    """Score all 36 scenarios for one variant. blocks_of(event) -> block label.
+    The variant's own gate is computed for every scenario BEFORE any analyse(). descriptive=True
+    (secondary LOYO, euk strata): estimates are computed even if this cohort's own gate is not met
+    (e.g. 3 year blocks < 6); there is no band aggregation or verdict, and >= 2 blocks are required."""
+    built, gate = build_all(cds, rc, run_event, chem, rows, sp, blocks_of, sulfide_so4, drop_events)
+    out = {'name': name, 'scenarios': [], 'gate': gate, 'descriptive': descriptive}
+    score = gate['gate_met'] or (descriptive and gate['blocks'] >= 2)
+    for scen, evs, co, g in built:
+        res = ps.analyse(co.n, co.P, co.block, co.C, B, np.random.default_rng(SEED)) if score else None
         out['scenarios'].append(dict(scenario=scen, gate=g, result=res,
                                      n_panel=[(e['sample_id'], e['N_panel']) for e in evs]))
-    if len(gates) != 1:
-        raise RuntimeError(f'{name}: gate differs across scenarios')
-    out['gate'] = json.loads(gates.pop())
-    if out['gate']['gate_met']:
+    if score:
         verdicts = [s['result']['verdict'] for s in out['scenarios']]
         out['band_counts'] = {b: sum(band(v) == b for v in verdicts) for b in ('supported', 'equivalent', 'against', 'inconclusive')}
-        out['aggregate'] = aggregate_bands(verdicts)
+        if not descriptive:
+            out['aggregate'] = aggregate_bands(verdicts)
         c = [s for s in out['scenarios'] if s['scenario'] == fx.CENTRAL][0]['result']
         out['central'] = {k: c[k] for k in ('Delta', 'Delta_gate', 'Delta_weight', 'capK_minus_cap', 'verdict')}
     return out
@@ -216,7 +281,7 @@ def main():
     ap.add_argument('--boot', type=int, default=B_FROZEN)
     ap.add_argument('--only', default='', help='comma list of variants (tests)')
     a = ap.parse_args()
-    rows = list(csv.DictReader(open(os.path.join(os.path.dirname(HERE), 'protocols', 'P6-pathway-table.tsv')), delimiter='\t'))
+    rows = ps.load_table()          # SHA-verified frozen table (agy-plexi)
     sp = bv.load_obigt_species()
     chem, meta = load_chem(a.chem)
     run_event = load_run_event(a.runinfo, set(chem))
@@ -234,15 +299,26 @@ def main():
         res['variants'][name] = run_variant(name, cds, rc, run_event, chem, kw.pop('rows', rows), sp,
                                             kw.pop('blocks', cruise), a.boot, **kw)
 
-    res['domain_shares'] = {'primary_counts': domain_shares(a.reduced, run_event),
-                            'mq20_counts': domain_shares(a.reduced_mq20, run_event)}
-    go('primary')
-    prim = res['variants'].get('primary')
-    if prim is not None and not prim['gate']['gate_met']:
+    for d in (a.reduced, a.reduced_mq20):     # both variants must hold every roster run (codex-plexi)
+        _, _, tot = load_reduced(d, 'primary')
+        if set(tot) != set(run_event):
+            raise ValueError(f'{d}: totals runs != roster runs: missing {sorted(set(run_event) - set(tot))[:5]}, '
+                             f'extra {sorted(set(tot) - set(run_event))[:5]}')
+    shares = domain_shares(a.reduced, run_event)
+    res['domain_shares'] = {'primary_counts': shares, 'mq20_counts': domain_shares(a.reduced_mq20, run_event)}
+    o2_nd = sorted(e for e, (raw, _, _) in chem.items() if raw['O2'] == 0)
+    res['threat1_O2_nondetect'] = {'events': o2_nd, 'n': len(o2_nd), 'of': len(chem)}
+    # The primary gate is computed for all 36 scenarios BEFORE any analyse, and required for every
+    # variant, including --only runs (codex-plexi review).
+    cds0, rc0, _ = load_reduced(a.reduced, 'primary')
+    _, pgate = build_all(cds0, rc0, run_event, chem, rows, sp, cruise)
+    res['primary_gate'] = pgate
+    if not pgate['gate_met']:
         res['verdict'] = 'not identifiable on local data (gate not met)'
     else:
-        if prim is not None:
-            res['verdict'] = prim['aggregate']
+        go('primary')
+        if 'primary' in res['variants']:
+            res['verdict'] = res['variants']['primary']['aggregate']
         go('S-domain', mode='S-domain')
         go('S-mq20', red=a.reduced_mq20)
         go('S-SO4', sulfide_so4=0.5)
@@ -264,7 +340,21 @@ def main():
                 go(f'S-eps {eps:g}')
         with sup05(rows):
             go('S-SUP05')
-        go('secondary-LOYO', blocks=year)
+        with drop_shared_kos(rows) as h:
+            go('S-sharedKO')
+        if 'S-sharedKO' in res['variants']:
+            res['variants']['S-sharedKO']['shared_kos_dropped'] = h.get('shared')
+        go('secondary-LOYO', blocks=year, descriptive=True)
+        # frozen threat 5: stratify by the eukaryotic share. Pre-specified here: RNA euk share of
+        # assigned fragments (primary counts), split at the median (ties go to 'low'); each stratum
+        # is scored descriptively with leave-one-cruise-out over the cruises it contains.
+        es = {e: shares[e]['RNA']['share_of_assigned'].get('euk', 0.0) for e in chem if e in shares and 'RNA' in shares[e]}
+        med = float(np.median(list(es.values())))
+        low = {e for e, v in es.items() if v <= med}
+        res['threat5_euk_strata'] = {'median_euk_share_of_assigned': med, 'low': sorted(low),
+                                     'high': sorted(set(es) - low)}
+        go('S-euk-low', drop_events=tuple(e for e in chem if e not in low), descriptive=True)
+        go('S-euk-high', drop_events=tuple(e for e in chem if e in low), descriptive=True)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out + '.tmp', 'w') as fh:
         json.dump(res, fh, indent=1, sort_keys=True, default=float)

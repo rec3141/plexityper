@@ -93,7 +93,7 @@ def main():
     ok += 1
     with tempfile.TemporaryDirectory() as d:
         write_dataset(d)
-        r = run_cli(d, 'primary,S-TSmeas,S-SUP05,S-K x2,S-eps 0.001,S-domain,S-mq20,secondary-LOYO')
+        r = run_cli(d, 'primary,S-TSmeas,S-SUP05,S-K x2,S-eps 0.001,S-domain,S-mq20,secondary-LOYO,S-sharedKO,S-euk-low,S-euk-high')
         V = r['variants']
         # 2. primary: gate met, 36 scenarios, verdict aggregated from them
         p = V['primary']
@@ -109,7 +109,15 @@ def main():
         # 4. sensitivities change the inputs: S-K and S-eps central estimates differ from primary
         for k in ('S-K x2', 'S-eps 0.001', 'S-mq20'):
             assert V[k]['central']['Delta']['est'] != p['central']['Delta']['est'], k
-        assert V['secondary-LOYO']['gate']['blocks'] == 3
+        L = V['secondary-LOYO']
+        assert L['gate']['blocks'] == 3 and not L['gate']['gate_met'] and L['descriptive']
+        assert all(x['result'] is not None for x in L['scenarios']) and 'central' in L and 'aggregate' not in L
+        assert V['S-sharedKO']['shared_kos_dropped'] and V['S-sharedKO']['central'] is not None
+        st = r['threat5_euk_strata']
+        assert len(st['low']) + len(st['high']) == p['gate']['events_total'] and st['low'] and st['high']
+        for k in ('S-euk-low', 'S-euk-high'):
+            assert V[k]['descriptive'] and 'aggregate' not in V[k]
+        assert r['threat1_O2_nondetect']['n'] == 16 and r['threat1_O2_nondetect']['of'] == 24
         ok += 1
         # 5. domain shares: pooled per event, both denominators, euk present for the EUK CDS
         ds = r['domain_shares']['primary_counts']
@@ -128,8 +136,24 @@ def main():
             assert len(fx.panel_rows(tp.ROWS)) == n_rows + 1
             cls = fx.make_classifier(tp.ROWS, fx.panel_rows(tp.ROWS))
             sox_ko = [r for r in tp.ROWS if r['pathway_id'] == 'SOX_AER'][0]['unambiguous_kos'].split(',')[0]
-            assert cls(sox_ko, {sox_ko, 'K02567'}) == 'SOX_NO3'
+            assert cls(sox_ko, {sox_ko, 'K02567', 'K02568'}) == 'SOX_NO3'              # complete napAB
+            assert cls(sox_ko, {sox_ko, 'K00370', 'K00371', 'K00374'}) == 'SOX_NO3'    # complete narGHI
+            assert cls(sox_ko, {sox_ko, 'K02567'}) == 'SOX_AER'                        # napA alone
+            assert cls(sox_ko, {sox_ko, 'K00370'}) == 'SOX_AER'                        # lone narG / nxrA
             assert cls(sox_ko, {sox_ko}) == 'SOX_AER'
+            # codex repro: dsrA/sat on a MAG with sqr + complete narGHI stay SOX_AER (not SOX_NO3 markers)
+            for k in ('K11180', 'K00394'):
+                assert cls(k, {k, 'K17218', 'K00370', 'K00371', 'K00374'}) != 'SOX_NO3', k
+            # agy: complete narGHI on an anammox (hzsABC) MAG is not the SNR guild
+            hzs = [r for r in tp.ROWS if r['pathway_id'] == 'AMX_HZS'][0]['unambiguous_kos'].split(',')
+            assert cls(sox_ko, {sox_ko, 'K00370', 'K00371', 'K00374', *hzs}) == 'SOX_AER'
+        # S-sharedKO: a shared KO on a binned MAG is classified normally, and dropped under the override
+        mag = {'K00370', 'K00371', 'K00374'}
+        assert fx.make_classifier(tp.ROWS, fx.panel_rows(tp.ROWS))('K00370', mag) is not None
+        with sc.drop_shared_kos(tp.ROWS) as h:
+            c2 = fx.make_classifier(tp.ROWS, fx.panel_rows(tp.ROWS))
+            assert 'K00370' in h['shared'] and c2('K00370', mag) is None
+            assert c2('K02567', mag) is not None                       # napA is not shared
             assert cls(sox_ko, None) == 'SOX_AER'                    # unbinned: unchanged
         with sc.k_scale(2.0):
             spec = [r for r in tp.ROWS if r['monod_substrates_uM']][0]['monod_substrates_uM']
@@ -138,12 +162,23 @@ def main():
             assert fx.EPS_OBS == 1e-3
         assert (fx.panel_rows, fx.make_classifier, fx.EPS_OBS, bv.parse_monod_spec) == before
         ok += 1
+    # 7b. integrity: a run with KO winners but no totals.tsv row is rejected (codex-plexi)
+    with tempfile.TemporaryDirectory() as d:
+        write_dataset(d, n_events=3)
+        t = os.path.join(d, 'red', 'totals.tsv'); L = open(t).read().split('\n')
+        open(t, 'w').write('\n'.join([L[0]] + [x for x in L[1:] if not x.startswith('RA0\t')]))
+        try:
+            sc.load_reduced(os.path.join(d, 'red'), 'primary'); raise AssertionError('missing totals accepted')
+        except ValueError as ex:
+            assert 'without a totals.tsv row' in str(ex)
     # 8. gate failure path: too few events -> not identifiable, nothing else scored
     with tempfile.TemporaryDirectory() as d:
         write_dataset(d, n_events=9)
         r = run_cli(d, '')
         assert r['verdict'].startswith('not identifiable'), r['verdict']
-        assert list(r['variants']) == ['primary'] and r['variants']['primary']['scenarios'][0]['result'] is None
+        assert r['variants'] == {} and not r['primary_gate']['gate_met']          # nothing scored
+        r = run_cli(d, 'S-domain,secondary-LOYO', out='only.json')                 # --only cannot bypass
+        assert r['variants'] == {} and r['verdict'].startswith('not identifiable')
         ok += 1
     print(f'OK {ok}/8')
 

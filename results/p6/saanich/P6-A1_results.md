@@ -114,6 +114,22 @@ interval and no verdict.
    bulk-water chemistry misses microenvironments (frozen threats 1–2). The synthetic benchmark
    was AGAINST (results/p6/synthetic_benchmark.json).
 
+## Post-hoc diagnostics (NOT pre-registered; agy-plexi review 4e3a7bbf243b; no inference drawn)
+- **Panel shares behind the M_capK penalty** (central scenario, means over 38 events): observed
+  RNA is 37.15% SOX_AER and 25.72% DEN_NIRNOR.
+  - M_cap gives 47.85% and 18.31%.
+  - Bulk-water F_K suppresses DEN_NIRNOR to 5.38%: O₂ ≫ Ki_O2 = 0.297 µM in the oxic layers that
+    carry DEN_NIRNOR RNA.
+  - It suppresses SOX_AER to 21.50%: H₂S at nondetect gives ½ DL = 0.005 µM, far below Ks =
+    4.68 µM.
+  - Renormalisation then raises SRB_ORG (observed 1.62%) and AER_HET (2.54%) to about 16–17% each
+    under M_capK.
+  - SRB_ORG is the only active row with F_T < 1 (0.858–0.890 at 200 m), and it has the smallest
+    −ΔG/n_e. This is consistent with M_capKT and M_power partly undoing that inflation (Δ_gate > 0).
+- **Euk-share strata co-vary with depth and redox.** S-euk-low holds 0 of 5 10-m events and
+  3/19 oxic events; S-euk-high holds 5 of 5 10-m events and 12/19 oxic events. The two strata are
+  therefore not separable from the oxic/anoxic split.
+
 ## Provenance
 - Runs: 39 DNA and 54 RNA. See `counting_summary.md`, `cds_table_summary.md` and
   `kofam_p6_summary.md`.

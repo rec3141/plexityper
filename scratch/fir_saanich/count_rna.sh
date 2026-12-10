@@ -31,7 +31,15 @@ cleanup() { [ -n "$P1" ] && kill "$P1" 2>/dev/null; [ -n "$P2" ] && kill "$P2" 2
 trap cleanup EXIT
 [ -s $D/$RUN.done ] || { echo "[ERROR] $RUN not downloaded" >&2; exit 1; }
 read -r _r _k L_DONE SPOTS _t < $D/$RUN.done
-[ "$L_DONE" = "$LAYOUT" ] || { echo "[ERROR] layout $LAYOUT != .done $L_DONE" >&2; exit 1; }
+# Layout comes from the files fasterq-dump --split-3 wrote, not from SRA's LibraryLayout: 37 Saanich
+# RNA runs are declared SINGLE but hold 2 x 150 mates (_1/_2). The frozen rule counts one fragment
+# per PE pair. bbduk Input == 2 x spots then confirms that _1 and _2 have equal read counts.
+DECL=$LAYOUT
+if [ -s $D/${RUN}_1.fastq.gz ] && [ -s $D/${RUN}_2.fastq.gz ] && [ ! -e $D/$RUN.fastq.gz ]; then LAYOUT=PAIRED
+elif [ -s $D/$RUN.fastq.gz ] && [ ! -e $D/${RUN}_1.fastq.gz ] && [ ! -e $D/${RUN}_2.fastq.gz ]; then LAYOUT=SINGLE
+else echo "[ERROR] $RUN: read files match neither SE nor PE" >&2; exit 1; fi
+[ "$LAYOUT" = "$DECL" ] || echo "[WARN] $RUN: SRA declares $DECL, files are $LAYOUT; counted as $LAYOUT"
+echo "$RUN declared=$DECL observed=$LAYOUT" > $O/$RUN.layout
 case $LAYOUT in
   SINGLE) f=1; IN="in=$D/$RUN.fastq.gz"; SA="" ;;
   PAIRED) f=2; IN="in1=$D/${RUN}_1.fastq.gz in2=$D/${RUN}_2.fastq.gz"; SA="-p" ;;
@@ -76,5 +84,5 @@ echo "[CHECK] $RUN spots $SPOTS = kept $KEEP_S + rRNA-removed $RM_S"
 for s in "" .mq20; do
   mv $O/$RUN$s.tsv.tmp.fate $O/$RUN$s.tsv.fate; mv $O/$RUN$s.tsv.tmp $O/$RUN$s.tsv
 done
-( cd $O && sha256sum $RUN.tsv $RUN.tsv.fate $RUN.mq20.tsv $RUN.mq20.tsv.fate $RUN.accounting.tsv $RUN.bbduk.log > $RUN.sha256 )
+( cd $O && sha256sum $RUN.tsv $RUN.tsv.fate $RUN.mq20.tsv $RUN.mq20.tsv.fate $RUN.accounting.tsv $RUN.bbduk.log $RUN.layout > $RUN.sha256 )
 echo "[INFO] $(date -Is) done $RUN"

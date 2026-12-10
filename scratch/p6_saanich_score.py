@@ -248,6 +248,25 @@ def build_all(cds, rc, run_event, chem, rows, sp, blocks_of, sulfide_so4=0.0, dr
     return built, json.loads(gates.pop())
 
 
+CONTRASTS = {'Delta': ('M_power', 'M_capK'), 'Delta_gate': ('M_capKT', 'M_capK'),
+             'Delta_weight': ('M_power', 'M_capKT'), 'capK_minus_cap': ('M_capK', 'M_cap')}
+
+
+def describe(co):
+    """Descriptive analyses (secondary LOYO, euk strata; cohort §4: no verdict). Frozen held-out
+    scores and block means only: no bootstrap, no interval, no verdict, no band (codex-plexi).
+    Returns labelled per-block fold means per model and per contrast, and equal-block point means."""
+    S, phis = ps.heldout_scores(co.n, co.P, co.block, co.C)
+    bm = {m: ps.block_means(S[i], co.block, co.C) for i, m in enumerate(ps.MODELS)}
+    lab = list(co.block_labels)
+    out = {'blocks': lab, 'phi_folds': [float(x) for x in phis],
+           'block_means': {m: dict(zip(lab, map(float, bm[m]))) for m in ps.MODELS}}
+    for k, (a_, b_) in CONTRASTS.items():
+        d = bm[a_] - bm[b_]
+        out[k] = {'per_block': dict(zip(lab, map(float, d))), 'point': float(d.mean())}
+    return out
+
+
 def run_variant(name, cds, rc, run_event, chem, rows, sp, blocks_of, B, sulfide_so4=0.0, drop_events=(),
                 descriptive=False):
     """Score all 36 scenarios for one variant. blocks_of(event) -> block label.
@@ -258,14 +277,21 @@ def run_variant(name, cds, rc, run_event, chem, rows, sp, blocks_of, B, sulfide_
     out = {'name': name, 'scenarios': [], 'gate': gate, 'descriptive': descriptive}
     score = gate['gate_met'] or (descriptive and gate['blocks'] >= 2)
     for scen, evs, co, g in built:
-        res = ps.analyse(co.n, co.P, co.block, co.C, B, np.random.default_rng(SEED)) if score else None
+        if not score:
+            res = None
+        elif descriptive:
+            res = describe(co)
+        else:
+            res = ps.analyse(co.n, co.P, co.block, co.C, B, np.random.default_rng(SEED))
         out['scenarios'].append(dict(scenario=scen, gate=g, result=res,
                                      n_panel=[(e['sample_id'], e['N_panel']) for e in evs]))
-    if score:
+    if score and descriptive:
+        c = [s for s in out['scenarios'] if s['scenario'] == fx.CENTRAL][0]['result']
+        out['central'] = c
+    elif score:
         verdicts = [s['result']['verdict'] for s in out['scenarios']]
         out['band_counts'] = {b: sum(band(v) == b for v in verdicts) for b in ('supported', 'equivalent', 'against', 'inconclusive')}
-        if not descriptive:
-            out['aggregate'] = aggregate_bands(verdicts)
+        out['aggregate'] = aggregate_bands(verdicts)
         c = [s for s in out['scenarios'] if s['scenario'] == fx.CENTRAL][0]['result']
         out['central'] = {k: c[k] for k in ('Delta', 'Delta_gate', 'Delta_weight', 'capK_minus_cap', 'verdict')}
     return out
@@ -359,7 +385,7 @@ def main():
     with open(a.out + '.tmp', 'w') as fh:
         json.dump(res, fh, indent=1, sort_keys=True, default=float)
     os.replace(a.out + '.tmp', a.out)
-    print(json.dumps({k: (v.get('aggregate'), v.get('band_counts'), v['gate']['gate_met'])
+    print(json.dumps({k: (v.get('aggregate'), v.get('band_counts'), v['gate']['gate_met'], v.get('descriptive'))
                       for k, v in res['variants'].items()}, indent=1))
     print('VERDICT:', res.get('verdict'))
 

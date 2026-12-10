@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import build_and_verify_p6_table as bv
 import p6_field_extract as fx
@@ -112,6 +114,12 @@ def main():
         L = V['secondary-LOYO']
         assert L['gate']['blocks'] == 3 and not L['gate']['gate_met'] and L['descriptive']
         assert all(x['result'] is not None for x in L['scenarios']) and 'central' in L and 'aggregate' not in L
+        # descriptive: no verdict, no interval, no band anywhere (cohort §4; codex-plexi)
+        for k in ('secondary-LOYO', 'S-euk-low', 'S-euk-high'):
+            v = V[k]
+            assert 'band_counts' not in v and 'aggregate' not in v and 'verdict' not in json.dumps(v), k
+            assert 'lo95' not in json.dumps(v) and set(v['central']['Delta']) == {'per_block', 'point'}, k
+        assert set(L['central']['Delta']['per_block']) == {'2010', '2011', '2012'}
         assert V['S-sharedKO']['shared_kos_dropped'] and V['S-sharedKO']['central'] is not None
         st = r['threat5_euk_strata']
         assert len(st['low']) + len(st['high']) == p['gate']['events_total'] and st['low'] and st['high']
@@ -162,6 +170,14 @@ def main():
             assert fx.EPS_OBS == 1e-3
         assert (fx.panel_rows, fx.make_classifier, fx.EPS_OBS, bv.parse_monod_spec) == before
         ok += 1
+    # 7c. describe() with identical fold contrasts: point estimates, no bootstrap, no failure
+    class _Co: pass
+    co = _Co(); rs = np.random.default_rng(3)
+    co.block = np.repeat(np.arange(3), 4); co.C = 3; co.block_labels = ['2010', '2011', '2012']
+    co.n = np.tile(rs.integers(0, 50, size=(1, 11)), (12, 1)).astype(float)
+    co.P = np.full((4, 12, 11), 1.0 / 11)
+    dsc = sc.describe(co)
+    assert all(abs(dsc[k]['point']) < 1e-12 for k in sc.CONTRASTS) and 'verdict' not in dsc
     # 7b. integrity: a run with KO winners but no totals.tsv row is rejected (codex-plexi)
     with tempfile.TemporaryDirectory() as d:
         write_dataset(d, n_events=3)

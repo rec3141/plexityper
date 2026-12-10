@@ -80,7 +80,7 @@ interval and no verdict.
 - **Viral RNA share** of assigned fragments: median 0.015.
 - **φ̂ over the 8 folds** (central): 0.212–0.237.
 
-## What this does and does not show (stated limits, cohort §5; revised after codex-plexi 256898...a8bd5c537617)
+## What this does and does not show (stated limits, cohort §5; revised after the codex-plexi result review, relay ref a8bd5c537617)
 1. **The verdict is Inconclusive and stays so.** The prediction that allocation follows
    thermodynamic power (M_power over M_capK) is neither supported nor contradicted at δ = 0.05.
    The 36 scenarios are correlated assumption settings on the same 38 events in eight cruise

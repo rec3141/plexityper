@@ -90,7 +90,7 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     The local watcher polls every 10 min. Then copy reduced/ to data/external/saanich/derived/reduced/
     (local; never committed).
   - **Scorer 083d09dafe46 + tests e80f688220cf (commit 8a8e6ad): codex signed off (cb9877e45296);
-    agy signed off on cd52 (only the descriptive branch changed since; recheck asked).** Run locally
+    agy re-signed 083d (256898208412123136). READY: run when reduction 9792353 finishes.** Run locally
     (B=9999): --reduced, --reduced-mq20, --runinfo roster_runinfo.tsv, --chem derived/chem_events.tsv.
     - Open questions put to the reviewers: S-K Ki reading; S-SUP05 KO set; S-O2sulf; gate order.
     - danaSeq #146 (illumina_rna drops SE) cited Saanich SE libraries; that premise is wrong for

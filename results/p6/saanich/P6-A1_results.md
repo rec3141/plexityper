@@ -80,24 +80,37 @@ interval and no verdict.
 - **Viral RNA share** of assigned fragments: median 0.015.
 - **φ̂ over the 8 folds** (central): 0.212–0.237.
 
-## What this does and does not show (stated limits, cohort §5)
-1. **The decisive contrast is not resolved at this precision.** The prediction that allocation
-   follows thermodynamic power (M_power over M_capK) is neither supported nor contradicted at
-   δ = 0.05 on 38 events from one station.
-2. **The verdict depends on the literature K values (frozen threat 4).** All K × 2 gives Supported
-   in all 36 scenarios; all K × 0.5 gives Against in all 36. The frozen rule takes the verdict from
-   central K only, which is what is reported. Even so, the sign of Δ is controlled by constants
-   that were not fitted to these data.
-3. **The kinetic term dominates the fit, and in the wrong direction.** S_capK − S_cap ≈ −17
-   nats/event in every variant, so capacity alone predicts expression far better than capacity ×
-   Monod terms. Δ and Δ_gate are contrasts against M_capK, a baseline that is itself much worse
-   than M_cap. This should be read alongside point 2 before interpreting Δ.
-4. **Thermodynamic gating (Δ_gate) is consistently positive** (≈ +0.12 to +0.24 across variants),
-   but its lower bound does not clear δ in the primary. It is descriptive, not a verdict.
-5. **The euk-share strata point in opposite directions** (low +2.19, high −1.30). These are
-   descriptive and unreplicated; one candidate explanation is that eukaryotic and prokaryotic
-   transcription interact with panel composition. Not tested.
-6. **Generality.** Saanich is one seasonally anoxic fjord station. Expression is not flux, and
+## What this does and does not show (stated limits, cohort §5; revised after codex-plexi 256898...a8bd5c537617)
+1. **The verdict is Inconclusive and stays so.** The prediction that allocation follows
+   thermodynamic power (M_power over M_capK) is neither supported nor contradicted at δ = 0.05.
+   The 36 scenarios are correlated assumption settings on the same 38 events in eight cruise
+   blocks, not independent replications.
+2. **Pairing is a proxy.** DNA and RNA are paired by cruise × depth. The strict same-bottle/cast
+   roster is empty, so S-prov and S-strict are not estimable (cohort §1; grid approved the proxy
+   pairing as the primary estimand).
+3. **K sensitivity (frozen threat 4).** Scaling all substrate K **and** the O₂ inhibition
+   constants together by ×2 gives Supported in all 36 scenarios; scaling them by ×0.5 gives
+   Against in all 36. The frozen verdict uses central K only and stays Inconclusive. These two
+   joint alternatives show that the contrast is sensitive to the constants. They do not identify
+   which constant or mechanism drives the reversal.
+4. **Absolute held-out contrasts against capacity alone** (central scenario, nats/event):
+   - S_capK − S_cap = −16.95;
+   - S_capKT − S_cap = −16.79;
+   - S_power − S_cap = −16.69;
+   - under K×2, S_power − S_cap = −16.57.
+   - Across variant central values, S_capK − S_cap ranges from −21.78 to −14.38.
+
+   So even where Δ is "Supported" (K×2), M_power scores below plain capacity. Δ compares M_power
+   with its specified kinetic comparator, M_capK, and should be read in that light. The kinetic
+   factor includes O₂ inhibition as well as substrate Monod terms. Its score penalty is measured
+   under shared training-fold dispersion (φ̂ fitted under M_capK). It is **not** evidence that
+   kinetics act in the wrong direction biologically.
+5. **Δ_gate** (S_capKT − S_capK) is positive in every variant's central estimate: +0.084 (K×0.5)
+   to +0.241 (mq20). In the primary it is +0.156 [+0.024, +0.288]. δ is the margin for the primary
+   Δ contrast, so Δ_gate is reported descriptively, without a band.
+6. **Euk-share strata** give point estimates only (low +2.19, high −1.30 for Δ). There is no
+   interval and no interaction test, so no mechanism is inferred.
+7. **Generality.** Saanich is one seasonally anoxic fjord station. Expression is not flux, and
    bulk-water chemistry misses microenvironments (frozen threats 1–2). The synthetic benchmark
    was AGAINST (results/p6/synthetic_benchmark.json).
 

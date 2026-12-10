@@ -74,8 +74,9 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     codex signed off (256870277757452288). **Submitted 9774151 (array 1-39 %10).** The local
     watcher polls every 30 min and exits on the first failure.
   - RNA: count_rna.sh, rna_prep.sh, rna_runs.txt (54 runs). The Fir synthetic test 9774249 passed
-    (SE, PE, bad spots). **WAITING on codex review.** Then submit rna_prep, then count_rna
-    --array=1-54%10 afterok. Copy p6_field_count.py, rna_runs.txt and the scripts to $W.
+    (SE, PE, bad spots). codex signed off (256871695344123904); the '|| true' was removed from
+    rna_prep (ce88215bf6a3). **Submitted: rna_prep 9774853, then count_rna 9774854 (1-54 %10,
+    afterok).** The local watcher polls every 30 min.
     (Test dir ~/scratch/plexityper_saanich/rnatest on Fir is throwaway.)
   - Then: aggregation (loader + build_events with expected_runs = 93), RNA coverage gate, 36
     scenarios x 2 masks + mq20.

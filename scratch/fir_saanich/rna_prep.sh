@@ -16,7 +16,7 @@ O=$W/ref/rrna; mkdir -p $O
 sha256sum "${SRC[@]}" | tee $O/sources.sha256
 cat "${SRC[@]}" | awk '/^>/ { print $1; next } { gsub(/[Uu]/, "T"); print toupper($0) }' \
   | gzip -1 > $O/silva_ssu_lsu.fa.gz.tmp
-n=$(gzip -dc $O/silva_ssu_lsu.fa.gz.tmp | grep -c '^>' || true)
+n=$(gzip -dc $O/silva_ssu_lsu.fa.gz.tmp | grep -c '^>')   # no '|| true': a gzip CRC/truncation error must fail (codex 256871695344123904)
 exp=$(cat "${SRC[@]}" | grep -c '^>')
 [ "$n" -gt 0 ] && [ "$n" -eq "$exp" ] || { echo "[ERROR] rRNA ref has $n seqs, expected $exp" >&2; exit 1; }
 mv $O/silva_ssu_lsu.fa.gz.tmp $O/silva_ssu_lsu.fa.gz

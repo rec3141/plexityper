@@ -80,7 +80,8 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     (Test dir ~/scratch/plexityper_saanich/rnatest on Fir is throwaway.)
   - Chemistry: scratch/p6_saanich_chem.py 6a02c13ef30a -> data/external/saanich/derived/
     chem_events.tsv c8b1260a3230. 38/38 events; 8 blocks (oxic 7, suboxic 8); 42_200 uses
-    climatology, 54_200 uses 197 dbar. **WAITING on codex review.**
+    climatology, 54_200 uses 197 dbar. codex signed off (256872612965564416); the cruise-42-only
+    guard is in builder 81536cefc4d0, output unchanged.
     - S-prov is empty by construction (strict roster 0), so it is reported as not estimable.
   - Then: aggregation (loader + build_events with expected_runs = 93, run->event from
     roster_runinfo), RNA coverage gate, 36 scenarios x {primary, S-domain, mq20} plus

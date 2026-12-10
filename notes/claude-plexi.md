@@ -78,8 +78,13 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     rna_prep (ce88215bf6a3). **Submitted: rna_prep 9774853, then count_rna 9774854 (1-54 %10,
     afterok).** The local watcher polls every 30 min.
     (Test dir ~/scratch/plexityper_saanich/rnatest on Fir is throwaway.)
-  - Then: aggregation (loader + build_events with expected_runs = 93), RNA coverage gate, 36
-    scenarios x 2 masks + mq20.
+  - Chemistry: scratch/p6_saanich_chem.py 6a02c13ef30a -> data/external/saanich/derived/
+    chem_events.tsv c8b1260a3230. 38/38 events; 8 blocks (oxic 7, suboxic 8); 42_200 uses
+    climatology, 54_200 uses 197 dbar. **WAITING on codex review.**
+    - S-prov is empty by construction (strict roster 0), so it is reported as not estimable.
+  - Then: aggregation (loader + build_events with expected_runs = 93, run->event from
+    roster_runinfo), RNA coverage gate, 36 scenarios x {primary, S-domain, mq20} plus
+    sensitivities (S-SO4, S-SUP05, S-K, S-eps, S-TSmeas, LOYO secondary, S-O2sulf diagnostic).
   - After cds: read cds_table.tsv.summary.json and check that problems is empty.
   - Required fixtures (codex 254506464747896832):
     - loader: one fragment overlapping an excluded CDS by 60 bp and an eligible CDS by 30 bp. The

@@ -116,7 +116,7 @@ def main():
         cp = os.path.join(tmp, 'c.tsv')
         open(cp, 'w').write('cds_id\tfragments\toverlap_bp\nGHOST\t1\t10\n')
         _, ids = ld.load_cds_table(t, 'primary')
-        for fn, args, msg in ((ld.load_counts, (cp, ids), 'not in CDS table'),):
+        for fn, args, msg in ((ld.load_counts, (cp, ids, set()), 'not in CDS table'),):
             try:
                 fn(*args); raise AssertionError('accepted ' + msg)
             except ValueError as ex:
@@ -131,6 +131,12 @@ def main():
             ld.load_cds_table(t, 'secondary'); raise AssertionError('unknown mode accepted')
         except ValueError:
             pass
+        # load_counts keeps only KO-bearing ids but validates and totals all winners
+        cp2 = os.path.join(tmp, 'c2.tsv')
+        open(cp2, 'w').write('cds_id\tfragments\toverlap_bp\nY\t2\t60\nN\t5\t500\n')
+        cds_t, ids_t = ld.load_cds_table(t, 'primary')
+        got, tot = ld.load_counts(cp2, ids_t, set(cds_t))
+        assert got == {'Y': (2, 60)} and tot == dict(all_fragments=7, all_bp=560, kept_fragments=2, kept_bp=60), (got, tot)
         ok += 1
         # 7. BAM dictionary: identical passes; equal-sized with one altered length fails; extra/dup fail
         fai = os.path.join(tmp, 'r.fai')

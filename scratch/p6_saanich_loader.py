@@ -51,9 +51,14 @@ def load_cds_table(path, mode, ko_only=True):
     return cds, all_ids
 
 
-def load_counts(path, all_ids):
-    """Counter output (cds_id, fragments, overlap_bp) -> {cds_id: (fragments, overlap_bp)}."""
+def load_counts(path, all_ids, keep):
+    """Counter output (cds_id, fragments, overlap_bp) -> ({cds_id: (fragments, overlap_bp)}, totals).
+    Every cds_id is validated against all_ids; only ids in `keep` (the loaded KO-bearing CDSs) are
+    retained, so KO-less winners are not held per run (codex-plexi 256869566768398336).
+    totals = all-CDS diagnostics: fragments and overlap_bp over every winner, and those retained."""
     out = {}
+    seen = set()
+    tot = dict(all_fragments=0, all_bp=0, kept_fragments=0, kept_bp=0)
     with open(path) as fh:
         rd = csv.DictReader(fh, delimiter='\t')
         if rd.fieldnames != ['cds_id', 'fragments', 'overlap_bp']:
@@ -62,7 +67,11 @@ def load_counts(path, all_ids):
             cid = r['cds_id']
             if cid not in all_ids:
                 raise ValueError(f'{path}: cds_id {cid} not in CDS table')
-            if cid in out:
+            if cid in seen:
                 raise ValueError(f'{path}: duplicate {cid}')
-            out[cid] = (int(r['fragments']), int(r['overlap_bp']))
-    return out
+            seen.add(cid)
+            f, b = int(r['fragments']), int(r['overlap_bp'])
+            tot['all_fragments'] += f; tot['all_bp'] += b
+            if cid in keep:
+                out[cid] = (f, b); tot['kept_fragments'] += f; tot['kept_bp'] += b
+    return out, tot

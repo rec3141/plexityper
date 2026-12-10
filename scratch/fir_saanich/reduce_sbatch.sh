@@ -16,4 +16,4 @@ for v in primary mq20; do
   [ $(($(wc -l < $M) - 1)) -eq 93 ] || { echo "[ERROR] manifest $v not 93 runs" >&2; exit 1; }
   inenv dana-mag-classify "python3 -I $W/p6_saanich_reduce.py --cds $W/cds/cds_table.tsv --manifest $M --out $R/$v"
 done
-( cd $R && sha256sum */cds_ko.tsv */counts.tsv */totals.tsv */provenance.txt manifest_*.tsv > outputs.sha256; cat outputs.sha256 )
+( cd $R && sha256sum */cds_ko.tsv */counts.tsv */totals.tsv */domain_totals.tsv */provenance.txt manifest_*.tsv > outputs.sha256; cat outputs.sha256 )

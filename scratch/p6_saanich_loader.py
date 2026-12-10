@@ -51,11 +51,13 @@ def load_cds_table(path, mode, ko_only=True):
     return cds, all_ids
 
 
-def load_counts(path, all_ids, keep):
+def load_counts(path, all_ids, keep, domain_of=None):
     """Counter output (cds_id, fragments, overlap_bp) -> ({cds_id: (fragments, overlap_bp)}, totals).
     Every cds_id is validated against all_ids; only ids in `keep` (the loaded KO-bearing CDSs) are
     retained, so KO-less winners are not held per run (codex-plexi 256869566768398336).
-    totals = all-CDS diagnostics: fragments and overlap_bp over every winner, and those retained."""
+    totals = all-CDS diagnostics: fragments and overlap_bp over every winner, and those retained.
+    domain_of (optional {cds_id: domain}): adds totals['by_domain'] = {domain: [fragments, bp]} over
+    ALL winners, before KO filtering (eukaryotic/viral read shares; P6 l. 89-90, runspec §3)."""
     out = {}
     seen = set()
     tot = dict(all_fragments=0, all_bp=0, kept_fragments=0, kept_bp=0)
@@ -72,6 +74,9 @@ def load_counts(path, all_ids, keep):
             seen.add(cid)
             f, b = int(r['fragments']), int(r['overlap_bp'])
             tot['all_fragments'] += f; tot['all_bp'] += b
+            if domain_of is not None:
+                d = tot.setdefault('by_domain', {}).setdefault(domain_of[cid], [0, 0])
+                d[0] += f; d[1] += b
             if cid in keep:
                 out[cid] = (f, b); tot['kept_fragments'] += f; tot['kept_bp'] += b
     return out, tot

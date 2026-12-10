@@ -77,6 +77,14 @@ All steps use grid's danaSeq pipelines and containers. No new installs.
    251098919257686016).**
    - **Why not `illumina_rna`.** It is not used for counting, because it skips single-end
      libraries. The RNA layouts are 37 SE and 17 PE runs; the 39 DNA runs are all PE.
+   - **Correction (2026-12-10, before any count was read).** SRA declares 37 RNA runs SINGLE, but
+     `fasterq-dump --split-3` wrote `_1`/`_2` files for every one of them: 2 × 150 bp mates (in
+     SRR3719270, read 2 of spot 2 is the reverse complement of the end of read 1). So **all 54 RNA
+     runs are paired**. `count_rna.sh` (7740383dd914) takes the layout from the files on disk,
+     records declared vs observed in `<RUN>.layout`, and counts one fragment per pair as frozen.
+     It first failed closed on three of these runs (9774854_11–13: `bbduk` found no single-end
+     file). The unfinished tasks were cancelled and are resubmitted. The 9 runs already finished
+     are declared and observed PAIRED and stand.
    - **Alignment.** Each run is aligned to `saanich_pooled.fasta` with strobealign from the
      danaSeq container, in SE or PE mode per run. Output stays in read order, so it is
      name-grouped.

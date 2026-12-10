@@ -77,6 +77,13 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     (SE, PE, bad spots). codex signed off (256871695344123904); the '|| true' was removed from
     rna_prep (ce88215bf6a3). **Submitted: rna_prep 9774853, then count_rna 9774854 (1-54 %10,
     afterok).** The local watcher polls every 30 min.
+  - **RNA layout finding:** 37 runs SRA-declared SINGLE are 2x150 PE (_1/_2), so all 54 RNA runs
+    are PE. 9774854: 9 runs COMPLETED (true PE, they stand); 11-13 failed closed; the rest
+    cancelled. Fix: count_rna.sh 7740383dd914 (layout from files; .layout file). Fir test
+    9780134 OK. Runspec correction in fcaadba. **WAITING on codex review**, then resubmit
+    --array=10-54%10.
+    - danaSeq #146 (illumina_rna drops SE) cited Saanich SE libraries; that premise is wrong for
+      Saanich. Ask grid whether to comment on the issue.
     (Test dir ~/scratch/plexityper_saanich/rnatest on Fir is throwaway.)
   - Chemistry: scratch/p6_saanich_chem.py 6a02c13ef30a -> data/external/saanich/derived/
     chem_events.tsv c8b1260a3230. 38/38 events; 8 blocks (oxic 7, suboxic 8); 42_200 uses

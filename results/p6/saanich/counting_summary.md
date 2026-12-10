@@ -22,8 +22,10 @@ Totals only: no pathway or event aggregation has been done.
 | RNA MAPQ≥20 | 904,798,088 | 159,604,735 (17.6%) | 17,200,602 | 76,406,521 | 651,586,230 |
 
 - **RNA rRNA removal:** 1,097,903,337 of 2,002,701,425 RNA pairs (54.8%); 904,798,088 kept.
-- **MAPQ≥20 sparsity.** The pre-registered MAPQ≥20 sensitivity drops about 78% of DNA fragments
-  and 72% of RNA fragments. A likely contributor is multi-mapping in the pooled reference: 39
+- **MAPQ≥20 sparsity.** At MAPQ≥20, 78% of DNA fragments and 72% of kept RNA pairs are dropped in
+  total. That includes fragments already dropped in the primary count. **Raising the threshold
+  itself adds** 1,305,826,197 dropped DNA fragments (76.3% of all DNA fragments) and 623,834,952
+  dropped RNA pairs (68.9% of kept RNA pairs) (codex-plexi 256895625505193984). A likely contributor is multi-mapping in the pooled reference: 39
   per-sample assemblies deduplicated only down to 98% identity can leave near-identical contigs,
   which give low MAPQ. This was not tested directly. The sensitivity is reported as
   pre-registered, with this sparsity stated.

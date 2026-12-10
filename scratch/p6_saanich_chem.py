@@ -137,6 +137,9 @@ def main():
             if not rows197 or pmax != 197.0 or tsr(rows197[0]) is None:
                 problems.append(f'{ev}: documented 197 dbar exception not reproducible (max P {pmax})'); continue
             T, S, sig = tsr(rows197[0]); src = 'cast_197dbar'; p_used = '197'; flag = 'CTD ends at 197 dbar'
+        elif cruise != 42:
+            # the climatology fallback is the documented cruise-42 exception only (codex 256872612965564416)
+            excluded.append((ev, 'no CTD cast (climatology is reserved for cruise 42)')); continue
         else:
             year, month = ym(date)
             def clim(m):

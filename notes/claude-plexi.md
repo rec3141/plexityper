@@ -73,8 +73,12 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
   - DNA counting: count_dna.sh b315dd7b6200, after the FIFO-hang fix and failure-injection tests;
     codex signed off (256870277757452288). **Submitted 9774151 (array 1-39 %10).** The local
     watcher polls every 30 min and exits on the first failure.
-  - Then: the RNA job (bbduk SILVA, strobealign SE/PE, counter with the same tee, spots check),
-    then aggregation and scoring.
+  - RNA: count_rna.sh, rna_prep.sh, rna_runs.txt (54 runs). The Fir synthetic test 9774249 passed
+    (SE, PE, bad spots). **WAITING on codex review.** Then submit rna_prep, then count_rna
+    --array=1-54%10 afterok. Copy p6_field_count.py, rna_runs.txt and the scripts to $W.
+    (Test dir ~/scratch/plexityper_saanich/rnatest on Fir is throwaway.)
+  - Then: aggregation (loader + build_events with expected_runs = 93), RNA coverage gate, 36
+    scenarios x 2 masks + mq20.
   - After cds: read cds_table.tsv.summary.json and check that problems is empty.
   - Required fixtures (codex 254506464747896832):
     - loader: one fragment overlapping an excluded CDS by 60 bp and an eligible CDS by 30 bp. The

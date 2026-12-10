@@ -136,7 +136,7 @@ All steps use grid's danaSeq pipelines and containers. No new installs.
   eukaryotic, viral, plastid and mitochondrial contigs. The text does not say how to treat contigs
   with no domain call. In this run (counts from a read-only tally of the stored outputs, before the
   table was built):
-  - Tiara classified 262,573 of 5,304,344 contigs (`tiara_min_len` 3000).
+  - Tiara classified 272,573 of 5,304,344 contigs (`tiara_min_len` 3000).
   - 4,149,438 of 6,605,823 CDSs are on unbinned contigs Tiara did not classify. These carry
     4,835 marker CDSs (about a third) and 4,189 other P6-KO CDSs (about a quarter).
   - All 322 DAS Tool bins are GTDB d__Bacteria (297) or d__Archaea (25).
@@ -174,7 +174,9 @@ All steps use grid's danaSeq pipelines and containers. No new installs.
       vocabulary;
     - join counts are reported;
     - output is written as `.tmp` and renamed only after every check passes.
-    - after codex-plexi 254505258449289216, the snapshot counts are pinned (262,573 Tiara IDs,
+    - after codex-plexi 254505258449289216, the snapshot counts are pinned (272,573 Tiara IDs;
+      first pinned as 262,573, an arithmetic error by claude-plexi-2 that the check itself caught in
+      job 8471249, confirmed by `wc -l` and unique-ID counts;
       141,507 bin contigs, 322 bins), and a duplicate GTDB bin fails;
     - the per-domain `nonmarker_ko_cds` counts include off-universe KOs, so they are not panel
       counts. Panel counts are computed after classification, in the loader.

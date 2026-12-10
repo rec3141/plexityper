@@ -62,8 +62,10 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
     2e1e8de70426.
   - Signed off by codex: CDS builder 691c357ab1c2 (31d7199; 254505566470586368) and genomad.sh
     4a3d97839247 (254506318882586624).
-  - **Submitted 2026-12-04: genomad 8471248 (48 c, 180G, 2 d), then cds 8471249 (afterok).**
-    A local watcher polls every 30 min.
+  - genomad 8471248 COMPLETED in 16:59: 90,771 virus rows, 4,540 plasmid rows (geNomad 1.13.0, db 1.9).
+  - cds 8471249 FAILED on the snapshot guard, which was correct: Tiara has 272,573 IDs. I had
+    mis-summed it as 262,573. Fixed (sbatch 9769dcfc7c66; runspec corrected and the error noted).
+    **Resubmitted as cds 9770092.**
   - After cds: read cds_table.tsv.summary.json and check that problems is empty.
   - Required fixtures (codex 254506464747896832):
     - loader: one fragment overlapping an excluded CDS by 60 bp and an eligible CDS by 30 bp. The

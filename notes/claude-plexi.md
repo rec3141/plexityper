@@ -94,7 +94,7 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
   - Reduction 9792353 COMPLETED; copied to data/external/saanich/derived/reduced (outputs.sha256 all OK;
     93 runs per variant; 30,844 KO CDS). **SCORED 2026-12-10: P6-A1 verdict Inconclusive (insufficient precision), 36/36; gate met.
     S-K x2 Supported 36, x0.5 Against 36; S_capK-S_cap ≈ -17. results/p6/saanich/P6-A1_results.md;
-    json 3075b5e9871f. Result review requested from codex + agy.**
+    json 3075b5e9871f. codex signed off on the result + revised interpretation (256903517260136448 thread); agy pending.**
     (B=9999): --reduced, --reduced-mq20, --runinfo roster_runinfo.tsv, --chem derived/chem_events.tsv.
     - Open questions put to the reviewers: S-K Ki reading; S-SUP05 KO set; S-O2sulf; gate order.
     - danaSeq #146 (illumina_rna drops SE) cited Saanich SE libraries; that premise is wrong for

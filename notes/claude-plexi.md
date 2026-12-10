@@ -70,9 +70,9 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
   - Loader p6_saanich_loader.py (load_counts keeps only KO-bearing ids, 0760fd42e536) and
     check_bam_dict.py 633161f4b7b2: codex signed off (256869566768398336) on 68d2 and 6331; the
     load_counts refinement was sent back. Tests 7/7.
-  - DNA counting job: count_dna.sh 4850859d9ebf (commit 268a4f7). Local end-to-end test OK.
-    **WAITING on codex review**, then `sbatch --array=1-39%10 count_dna.sh`. Copy
-    p6_field_count.py, check_bam_dict.py and count_dna.sh to $W first.
+  - DNA counting: count_dna.sh b315dd7b6200, after the FIFO-hang fix and failure-injection tests;
+    codex signed off (256870277757452288). **Submitted 9774151 (array 1-39 %10).** The local
+    watcher polls every 30 min and exits on the first failure.
   - Then: the RNA job (bbduk SILVA, strobealign SE/PE, counter with the same tee, spots check),
     then aggregation and scoring.
   - After cds: read cds_table.tsv.summary.json and check that problems is empty.

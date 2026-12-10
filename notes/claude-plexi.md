@@ -80,8 +80,9 @@ Updated 2026-11-25 (chain resubmitted after 3 download failures). Resume from "A
   - **RNA layout finding:** 37 runs SRA-declared SINGLE are 2x150 PE (_1/_2), so all 54 RNA runs
     are PE. 9774854: 9 runs COMPLETED (true PE, they stand); 11-13 failed closed; the rest
     cancelled. Fix: count_rna.sh 7740383dd914 (layout from files; .layout file). Fir test
-    9780134 OK. Runspec correction in fcaadba. **WAITING on codex review**, then resubmit
-    --array=10-54%10.
+    9780134 OK. Runspec correction in fcaadba. codex signed off (256880114054643712).
+    **Resubmitted as 9780723 (tasks 10-54 %10).** Tasks 1-9 keep their original manifests (no .layout).
+    The local watcher polls 9780723 and 9774151.
     - danaSeq #146 (illumina_rna drops SE) cited Saanich SE libraries; that premise is wrong for
       Saanich. Ask grid whether to comment on the issue.
     (Test dir ~/scratch/plexityper_saanich/rnatest on Fir is throwaway.)
